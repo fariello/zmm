@@ -4,12 +4,39 @@ Treat this file as the controlling instruction for BEGINNING execution of an app
 performing its TERMINAL lifecycle transition. It is the single authoritative gate for both moments.
 It exists because the repository has no other general execution/transition workflow: `verify-execution`
 is POST-execution only (it cross-checks an already-executed plan and never gates pre-execution or
-pre-transition). This workflow closes that gap (spec `.aw/records/specs/20260802-wq0s7h-01-wq0s7h-ipd-structure-and-linting.spec.md`, Sections 11 and 12.1).
+pre-transition). This workflow closes that gap (spec `.aw/records/specs/20260802-ipdstructlint-01-41tav-mey84-ipd-structure-and-linting.spec.md`, Sections 11 and 12.1).
 
 The deterministic structural linter `aw ipd lint` is the gate at every checkpoint. It proves
 STRUCTURE and STATE only; it never establishes semantic correctness, coverage, evidence
 sufficiency, or truthful classification. Semantic judgment (did the work actually happen, is the
 pasted evidence real) remains the executor's and reviewer's responsibility.
+
+## Authoring tools and anti-forgery attestation contract
+
+When authoring or executing an Implementation Plan Document (IPD), use the AW tools rather than
+hand-numbering IDs or hand-placing checklists:
+
+- Run `aw ipd scaffold` to create a conformant skeleton and metadata log with no review event.
+- Run `aw ipd sync` to assign `E-*` and `V-*` IDs and generate matching validation skeletons.
+- Run `aw ipd lint` to verify plan structure and lifecycle state deterministically.
+- Consult this workflow, the plans tree README (`plans/README.md`), and `aw ipd --help` for the
+  full structural contract (section order, execution and validation checklists, E/V bijection,
+  states, metadata, and the lifecycle transaction).
+
+NEVER WRITE ANOTHER ROLE'S ATTESTATION. Some metadata and checklist fields are outputs of a role
+you are not performing, and hand-editing a metadata log or front-matter mirror forges the evidence
+that gates read:
+
+- **Review readiness:** `readiness` (`go`, `go-pending-approval`, `no-go`) is an output of
+  `/aw-plan-review` recorded as a `review` event in the plan's metadata log by
+  `aw meta log-review`. Never write `readiness` by hand while authoring; absence of a review event
+  is the expected state and keeps gates fail-closed.
+- **Metadata logs:** Never hand-edit `.aw/records/meta/<id6>.jsonl` (or the metadata log in a
+  legacy layout) or its front-matter mirror. `aw check meta` and `aw ipd lint` fail closed on
+  unattested or tampered metadata; repair metadata drift only via `aw meta repair <id6>`.
+- **Approval, evidence, and execution state:** Never forge human approval (recorded only via
+  `aw ipd set approved <id6> --by-human`), a `V-*` `Observed evidence` block you did not observe,
+  or `Execution state: performed` for work you did not perform.
 
 ## Preconditions (before execution may start)
 
@@ -85,6 +112,10 @@ results, or recorded metadata log history (`aw show <id6> --history`) to improve
 
 ## Checkpoint 2: pre-transition gate
 
+Completion gate: do not claim done or move a plan to `executed/` until
+`aw ipd lint --phase pre-transition` reports `conforming` and every validation item (`V-*`) is
+verified with concrete pasted evidence (real commands run and actual output pasted).
+
 When every `E-*` is `performed`+checked and every `V-*` is `pass`+checked with nonempty observed
 evidence, run:
 
@@ -99,7 +130,7 @@ fail-closed rules (exit 1 = repair, exit 2 = hard stop).
 terminal transaction below as ONE scope-checked, evidenced command. It validates the matching
 `aw ipd begin` receipt (refusing if absent or stale), runs `pre-transition` lint, then compares the
 paths this execution changed SINCE the receipt's frozen base HEAD against the reviewed `Scope-Paths`:
-it REFUSES (plan left unmoved) on any unexplained path outside `Scope-Paths` (the exact p7dqwz
+it REFUSES (plan left unmoved) on any unexplained path outside `Scope-Paths` (the exact 65seb-xud22
 signature: an extra `tests/test_empty_state_ux.py`), and computes+surfaces the in-scope
 intervening-commit set as evidence (authorship-aware collision enforcement is the rollback order's
 adversarial surface). On a clean in-scope precheck it appends the attributed `<agent/model>` transition
@@ -112,7 +143,7 @@ Preview by default; `--apply` performs the transition. Exit 0 = finalized, 1 = r
 2 = cannot run. This is the ONLY supported terminal path; the manual ordered steps below are the
 contract it implements.
 
-No ungated bypass (Order wezhxg): the raw `aw set executed <plan>` / `aw ipd set executed <plan>` (and
+No ungated bypass (Order 63mic-roq75): the raw `aw set executed <plan>` / `aw ipd set executed <plan>` (and
 the `done` alias) no longer perform an ungated move - they TRANSPARENTLY DELEGATE into this gated
 `aw ipd finalize` transaction (keyed on the artifact being a plan and the target being `executed`), so
 `executed` is unreachable without the receipt, scope reconciliation, three gates, attributed history,
@@ -123,9 +154,9 @@ naming the exact command (never a fabricated generic actor, never a bare dead-en
 non-plan artifact terminal transition (prompt/spec/backlog/release) plus every nonterminal plan
 transition is unchanged. The post-transition attribution lint additionally rejects a generic
 (`aw set`)/empty actor or empty summary on the newest terminal transition event, forward-only (the
-existing executed tree is grandfathered via Order oorry1's `Scope-Paths` cutoff).
+existing executed tree is grandfathered via Order 74set-jog30's `Scope-Paths` cutoff).
 
-Local commit gate (Order dulzpy, defense-in-depth for the raw-commit path): Order wezhxg's delegation
+Local commit gate (Order 58nug-wut16, defense-in-depth for the raw-commit path): Order 63mic-roq75's delegation
 covers the CLI, but an agent that never touches the CLI can still hand-edit a plan's `status` mirror or
 metadata log to `executed` (or `git mv` it into `executed/`) and `git commit` it raw, running no
 finalize. A LOCAL `repo: local` pre-commit hook (`python3 -m agent_workflows ipd-executed-gate`,
@@ -139,7 +170,7 @@ backstop is `aw check meta` and the `proclint` detector via `aw check`/`aw docto
 deliberately NO remote/CI enforcement. It does NOT fire on prompts (which share the `executed` token),
 non-plan artifacts, nonterminal plan changes, or ordinary commits.
 
-Untooled INTERMEDIATE status detector (proclint Order 79li67, the sibling of Order dulzpy): the dulzpy
+Untooled INTERMEDIATE status detector (proclint Order 14mem-zos95, the sibling of Order 58nug-wut16): the 58nug-wut16
 gate covers the TERMINAL `->executed` commit, while intermediate transitions
 (`draft`->`to-review`->`reviewed`->`approved`, where `approved` is a trust boundary) are guarded by the
 commit-scoped detector (`check.status-untooled`) and `aw check meta`. Lifecycle status changes ONLY via
@@ -180,7 +211,7 @@ delta and MISSING answers FAILS CLOSED (exit 1) naming each unanswered path and 
 never silently skips. A clean delta (nothing out-of-scope, nothing declared-but-unmodified) is a
 frictionless no-op.
 
-Crash-safe two-phase failure semantics (Order 3xh53a): the whole finalize transaction is wrapped in a
+Crash-safe two-phase failure semantics (Order 72vir-voh28): the whole finalize transaction is wrapped in a
 durable journal + exclusive writer lock under the gitignored `.aw/state/runtime/` tree (reusing the
 `layout_migration.MigrationManager` pattern), with a two-phase boundary at the lifecycle commit. The
 journal moves through phases `prepared` -> `mutating` -> `ready-to-commit` -> (`committed-incomplete` |
@@ -229,6 +260,71 @@ The only permitted exception to invoking `aw ipd lint` is the labeled bootstrap 
 (`machine preflight unavailable: bootstrap`), valid SOLELY while the implementation Set that creates
 the linter is still creating it. Once `aw ipd lint` exists, the tool being unavailable is exit `2`
 and fails closed; there is no permanent prose-only fallback.
+
+## Shared checkout, commit recovery, and manual publish lock
+
+Other agents and humans may work concurrently in the same checkout. Uncommitted changes and
+untracked files you did not create are not yours: never revert, stage, commit, discard,
+reformat, or clean up another party's work, even when it looks broken or unfinished. If a file
+you must edit is changing under you and the two sets of changes cannot be safely combined, STOP
+and report rather than overwriting.
+
+### Tooled commits (`aw commit`) and failed raw-commit recovery
+
+Commit through `aw commit`, not raw `git commit`. `aw commit` snapshots the Git index before
+staging, stages only your explicit paths, commits only the intersection of those paths with what
+it itself staged, and on any failure resets only its own paths so a co-worker's restored path
+can never enter your commit. When a mutating pre-commit hook rewrites one of your own paths and
+rejects, `aw commit` re-stages that path and retries once. If no form of `aw commit` fits your
+case, state explicitly in your report what you ran and why, and verify the staged set as follows.
+
+Before every raw commit, inspect the staged paths and unstage anything that is not yours:
+
+```sh
+git diff --cached --name-only    # every path here must be one you modified for this task
+git restore --staged <path>      # unstage anything that is not yours, then commit
+```
+
+Path-scoping `git commit -- <paths>` is not sufficient on its own: it still commits whatever is
+already staged for those paths, including a co-worker's edits to the same file. Scope the command
+and verify the staged set. If you sweep someone else's work into your commit, their provenance
+is lost and their tooling can no longer see its changes as pending; state so plainly in your
+report if it happens.
+
+Re-verify after every failed raw commit. When you run raw `git commit`, `pre-commit` stashes
+unstaged changes and restores them when a hook rejects the commit, and that restore can leave
+paths you never staged sitting in the index. A hook failure therefore invalidates any index
+check you ran before it: re-run `git diff --cached --name-only` after every failed raw commit
+attempt before retrying. A mutating hook (such as a whitespace or end-of-file fixer or a
+formatter) also rewrites your file and rejects, so your retry must re-stage the rewritten path.
+Never fix a polluted index with a bare `git reset` or `git stash`, which discards or unstages a
+co-worker's work; unstage precisely, path by path, with `git restore --staged <path>`.
+
+### Manual publish integration lock (`aw integration-lock`)
+
+A driver in this checkout serializes its publishes to `main` behind a repository-scoped
+integration lock so two drivers never merge at the same time. A manual merge without that lock
+can race a live driver and discard completed validations or refuse a prepared fast-forward.
+
+Before touching `main` by hand, inspect holder status and wrap the entire publish in the lock:
+
+```sh
+aw integration-lock --status                          # read-only check of current lock holder
+aw integration-lock -- git merge --ff-only <branch>   # hold the lock across the whole publish
+```
+
+Wrap the whole publish, not only the merge, and re-read `main`'s tip inside the lock rather than
+before acquiring it: a tip read while waiting is a stale read. When another party holds the
+lock, `aw integration-lock` waits and names the holder, then exits 1 (with nothing merged)
+rather than waiting forever.
+
+This lock is a protocol, not an enforcement boundary. It binds every party that uses it, and it
+cannot stop a raw `git merge` typed by someone who bypasses it. A merge-blocking Git hook is
+deliberately not used here because it would be local-only, skippable, and would miss the fast-forward
+happy path (which creates no commit). Publishing with `--ff-only` is a useful backstop because a
+diverged tip refuses instead of merging, but `--ff-only` is not a substitute for holding the
+lock because it is blind to a peer that advanced `main` in a way your branch can still
+fast-forward over. Hold the lock and let `--ff-only` catch what the lock cannot.
 
 ## What this workflow is not
 
